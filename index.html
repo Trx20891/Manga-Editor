@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manga AI Studio - Color & Bangla Translator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --success: #10b981;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.6; padding-bottom: 60px; }
+
+    nav {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .brand { font-size: 1.2rem; font-weight: 700; color: #818cf8; }
+
+    .tab-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+
+    .container { max-width: 1120px; margin: 24px auto; padding: 0 16px; }
+    .page-section { display: none; }
+    .page-section.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    h2 { font-size: 1.2rem; margin-bottom: 12px; color: #e2e8f0; }
+    label { display: block; font-size: 0.9rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+
+    textarea, input[type="text"], input[type="number"], select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      margin-bottom: 14px;
+    }
+    textarea:focus, input:focus, select:focus { outline: none; border-color: var(--primary); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.2s;
+      text-decoration: none;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-success { background: var(--success); }
+    .btn-danger { background: var(--danger); }
+
+    .status-bar {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+    }
+
+    .badge {
+      padding: 3px 10px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .badge-pending { background: #334155; color: #cbd5e1; }
+    .badge-working { background: #1d4ed8; color: #dbeafe; }
+    .badge-done { background: #065f46; color: #d1fae5; }
+    .badge-error { background: #991b1b; color: #fee2e2; }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+
+    .item-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .item-header {
+      padding: 10px 12px;
+      background: rgba(15, 23, 42, 0.65);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+    }
+
+    .item-preview {
+      width: 100%;
+      height: 320px;
+      object-fit: contain;
+      background: #090d16;
+      display: block;
+    }
+
+    .item-footer {
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .list-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg);
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="brand">Manga AI Studio</div>
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="workspace">Workspace</button>
+      <button class="tab-btn" data-tab="keys">API Keys (<span id="navKeyCount">0</span>)</button>
+      <button class="tab-btn" data-tab="presets">Prompt Presets</button>
+      <button class="tab-btn" data-tab="guide">Guide</button>
+    </div>
+  </nav>
+
+  <div class="container">
+    <!-- TAB 1: WORKSPACE -->
+    <section id="tab-workspace" class="page-section active">
+      <div class="card">
+        <h2>মাঙ্গা কালার ও বাংলা অনুবাদ (ব্যাচ প্রসেসিং)</h2>
+
+        <div class="grid-2">
+          <div>
+            <label>সেভ করা প্রম্পট বেছে নিন</label>
+            <select id="presetSelect"></select>
+          </div>
+          <div>
+            <label>Gemini Model</label>
+            <input type="text" id="modelInput" value="gemini-2.5-flash-image" />
+          </div>
+        </div>
+
+        <label>আপনার প্রম্পট (সবগুলো পেজের জন্য প্রযোজ্য)</label>
+        <textarea id="promptInput" rows="3"></textarea>
+
+        <div class="grid-2">
+          <div>
+            <label>মাঙ্গা পেজ সিলেক্ট করুন (একসাথে ২০+ ছবি)</label>
+            <input type="file" id="imageInput" accept="image/*" multiple />
+          </div>
+          <div>
+            <label>প্রতি ছবির মাঝখানে বিরতি (সেকেন্ড)</label>
+            <input type="number" id="delayInput" value="8" min="1" max="60" />
+          </div>
+        </div>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;">
+          <button class="btn" id="startBtn">সবগুলো ছবি প্রসেস শুরু করুন</button>
+          <button class="btn btn-danger" id="stopBtn" disabled>থামান (Stop)</button>
+          <button class="btn btn-success" id="zipBtn" disabled>সবগুলো ZIP ডাউনলোড করুন</button>
+        </div>
+
+        <div class="status-bar">
+          <span id="statusText">অপেক্ষমান: ছবি আপলোড করে প্রসেস শুরু করুন।</span>
+          <span id="keyIndicator">সক্রিয় API Key: 0 টি</span>
+        </div>
+      </div>
+
+      <div class="gallery" id="gallery"></div>
+    </section>
+
+    <!-- TAB 2: API KEYS -->
+    <section id="tab-keys" class="page-section">
+      <div class="card">
+        <h2>Google Gemini API Keys ম্যানেজার</h2>
+        <p style="color:var(--muted);font-size:0.9rem;margin-bottom:14px;">
+          আপনার API Key-গুলো নিচে এক লাইনে একটি করে পেস্ট করুন। এগুলো কেবল আপনার ব্রাউজারে সেভ থাকবে, GitHub কোডে প্রকাশ হবে না।
+        </p>
+
+        <label>একাধিক API Key পেস্ট করুন (প্রতি লাইনে ১টি করে)</label>
+        <textarea id="bulkKeysInput" rows="6" placeholder="1. আপনার Key ১&#10;2. আপনার Key ২"></textarea>
+
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn" id="saveKeysBtn">Key-গুলো সেভ করুন</button>
+          <button class="btn btn-danger" id="clearKeysBtn">সব Key মুছে ফেলুন</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>সেভ করা Key তালিকা (<span id="countText">0</span> টি)</h2>
+        <div id="keyList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PROMPT PRESETS -->
+    <section id="tab-presets" class="page-section">
+      <div class="card">
+        <h2>নতুন প্রম্পট যোগ করুন</h2>
+        <label>প্রম্পটের নাম</label>
+        <input type="text" id="presetTitle" placeholder="যেমন: Color + Natural Bangla Speech Bubble" />
+
+        <label>প্রম্পট নির্দেশনা</label>
+        <textarea id="presetBody" rows="4" placeholder="Colorize this manga page and translate all English text inside speech bubbles into natural Bengali..."></textarea>
+
+        <button class="btn" id="addPresetBtn">প্রম্পট সেভ করুন</button>
+      </div>
+
+      <div class="card">
+        <h2>সেভ করা প্রম্পটসমূহ</h2>
+        <div id="presetList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: GUIDE -->
+    <section id="tab-guide" class="page-section">
+      <div class="card">
+        <h2>কীভাবে ব্যবহার করবেন?</h2>
+        <ol style="padding-left:20px;line-height:2;color:#cbd5e1;">
+          <li><strong>API Keys ট্যাবে যান:</strong> আপনার API Key-গুলো পেস্ট করে সেভ করুন।</li>
+          <li><strong>Workspace ট্যাবে ফিরুন:</strong> প্রম্পট ঠিক করুন এবং একসাথে ২০টি (বা তার বেশি) মাঙ্গা পেজ আপলোড করুন।</li>
+          <li><strong>প্রসেস শুরু করুন:</strong> একটি একটি করে ছবি প্রসেস হবে এবং প্রতি রিকোয়েস্টে Key রোটেশন হবে।</li>
+          <li><strong>ডাউনলোড:</strong> প্রতিটি ছবি আলাদাভাবে অথবা এক ক্লিকে <strong>ZIP</strong> আকারে নামিয়ে নিন।</li>
+        </ol>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEYS = 'manga_gemini_api_keys_v1';
+    const STORAGE_PRESETS = 'manga_gemini_presets_v1';
+
+    const DEFAULT_PRESETS = [
+      {
+        title: "Colorize + English to Bengali (Full)",
+        prompt: "Colorize this black-and-white manga page with vibrant, natural anime-style colors and shading. Translate all English text inside the speech bubbles into natural, fluent Bengali (বাংলা) using clear, readable Bengali comic typography while keeping the original art, linework, and bubble shapes intact."
+      },
+      {
+        title: "Only English to Bengali Translation",
+        prompt: "Keep the manga artwork and colors unchanged. Replace all English text inside the speech bubbles with accurate, natural Bengali (বাংলা) translations in a clean comic font."
+      },
+      {
+        title: "Only Manga Colorization",
+        prompt: "Colorize this black-and-white manga page with rich anime colors, atmospheric lighting, and natural shading. Keep all original text and line art unchanged."
+      }
+    ];
+
+    // Tab switching without reloading
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+      });
+    });
+
+    function getSavedKeys() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS)) || []; }
+      catch { return []; }
+    }
+
+    function saveKeys(keys) {
+      const cleaned = [...new Set(keys.map(k => k.replace(/^\d+[\).\s-]+/, '').trim()).filter(Boolean))];
+      localStorage.setItem(STORAGE_KEYS, JSON.stringify(cleaned));
+      return cleaned;
+    }
+
+    function getPresets() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_PRESETS));
+        return (saved && saved.length) ? saved : DEFAULT_PRESETS;
+      } catch {
+        return DEFAULT_PRESETS;
+      }
+    }
+
+    function savePresets(presets) {
+      localStorage.setItem(STORAGE_PRESETS, JSON.stringify(presets));
+    }
+
+    function refreshKeysUI() {
+      const keys = getSavedKeys();
+      document.getElementById('navKeyCount').textContent = keys.length;
+      document.getElementById('countText').textContent = keys.length;
+      document.getElementById('keyIndicator').textContent = `সক্রিয় API Key: ${keys.length} টি`;
+
+      const keyList = document.getElementById('keyList');
+      if (!keys.length) {
+        keyList.innerHTML = '<p style="color:var(--muted);">এখনো কোনো API Key সেভ করা হয়নি।</p>';
+        return;
+      }
+      keyList.innerHTML = keys.map((k, i) => {
+        const masked = k.length > 14 ? `${k.slice(0, 10)}••••••••${k.slice(-6)}` : k;
+        return `
+          <div class="list-row">
+            <span><strong>Key #${i + 1}:</strong> <code>${masked}</code></span>
+            <button class="btn btn-danger" style="padding:4px 10px;font-size:0.8rem;" onclick="removeKey(${i})">Delete</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.removeKey = function(index) {
+      const keys = getSavedKeys();
+      keys.splice(index, 1);
+      saveKeys(keys);
+      refreshKeysUI();
+    };
+
+    document.getElementById('saveKeysBtn').addEventListener('click', () => {
+      const lines = document.getElementById('bulkKeysInput').value.split('\n').filter(Boolean);
+      if (!lines.length) return alert('অন্তত একটি API Key পেস্ট করুন।');
+      saveKeys([...getSavedKeys(), ...lines]);
+      document.getElementById('bulkKeysInput').value = '';
+      refreshKeysUI();
+      alert('API Key সেভ হয়েছে!');
+    });
+
+    document.getElementById('clearKeysBtn').addEventListener('click', () => {
+      if (confirm('সব Key মুছে ফেলতে চান?')) {
+        saveKeys([]);
+        refreshKeysUI();
+      }
+    });
+
+    const presetSelect = document.getElementById('presetSelect');
+    const promptInput = document.getElementById('promptInput');
+
+    function renderPresets() {
+      const list = getPresets();
+      presetSelect.innerHTML = list.map((p, i) => `<option value="${i}">${p.title}</option>`).join('');
+      if (!promptInput.value && list[0]) promptInput.value = list[0].prompt;
+
+      document.getElementById('presetList').innerHTML = list.map((p, idx) => `
+        <div class="list-row" style="flex-direction:column;align-items:flex-start;">
+          <div style="display:flex;justify-content:space-between;width:100%;align-items:center;">
+            <strong>${p.title}</strong>
+            <button class="btn btn-danger" style="padding:4px 10px;font-size:0.8rem;" onclick="deletePreset(${idx})">Delete</button>
+          </div>
+          <p style="color:var(--muted);font-size:0.88rem;margin-top:6px;">${p.prompt}</p>
+        </div>
+      `).join('');
+    }
+
+    presetSelect.addEventListener('change', () => {
+      const list = getPresets();
+      promptInput.value = list[presetSelect.value]?.prompt || '';
+    });
+
+    window.deletePreset = function(idx) {
+      const list = getPresets();
+      list.splice(idx, 1);
+      savePresets(list);
+      renderPresets();
+    };
+
+    document.getElementById('addPresetBtn').addEventListener('click', () => {
+      const title = document.getElementById('presetTitle').value.trim();
+      const prompt = document.getElementById('presetBody').value.trim();
+      if (!title || !prompt) return alert('নাম এবং প্রম্পট দুটোই লিখুন।');
+      const list = getPresets();
+      list.unshift({ title, prompt });
+      savePresets(list);
+      document.getElementById('presetTitle').value = '';
+      document.getElementById('presetBody').value = '';
+      renderPresets();
+      alert('প্রম্পট সেভ হয়েছে!');
+    });
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          resolve({
+            base64: reader.result.split(',')[1],
+            mimeType: file.type || 'image/png',
+            dataUrl: reader.result
+          });
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function callGeminiImageEdit({ apiKey, model, prompt, base64, mimeType }) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: mimeType, data: base64 } }
+            ]
+          }],
+          generationConfig: { responseModalities: ["IMAGE", "TEXT"] }
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        const err = new Error(data?.error?.message || `HTTP ${res.status}`);
+        err.status = res.status;
+        throw err;
+      }
+
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      const imgPart = parts.find(p => p.inlineData || p.inline_data);
+      if (!imgPart) {
+        const txt = parts.map(p => p.text).filter(Boolean).join(' ');
+        throw new Error(txt ? `ছবি আসেনি: ${txt.slice(0, 100)}` : 'আউটপুট ইমেজ পাওয়া যায়নি।');
+      }
+
+      const inline = imgPart.inlineData || imgPart.inline_data;
+      return `data:${inline.mimeType || inline.mime_type || 'image/png'};base64,${inline.data}`;
+    }
+
+    const imageInput = document.getElementById('imageInput');
+    const gallery = document.getElementById('gallery');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const zipBtn = document.getElementById('zipBtn');
+    const statusText = document.getElementById('statusText');
+
+    let items = [];
+    let stopRequested = false;
+
+    imageInput.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files);
+      if (!files.length) return;
+      items = [];
+      gallery.innerHTML = '';
+      zipBtn.disabled = true;
+
+      for (let i = 0; i < files.length; i++) {
+        const parsed = await fileToBase64(files[i]);
+        const item = { id: i, name: files[i].name, ...parsed, outputUrl: null, status: 'pending', error: '' };
+        items.push(item);
+        renderCard(item);
+      }
+      statusText.textContent = `মোট ${items.length}টি ছবি লোড হয়েছে।`;
+    });
+
+    function renderCard(item) {
+      let card = document.getElementById(`card-${item.id}`);
+      if (!card) {
+        card = document.createElement('div');
+        card.className = 'item-card';
+        card.id = `card-${item.id}`;
+        gallery.appendChild(card);
+      }
+
+      const badges = {
+        pending: '<span class="badge badge-pending">অপেক্ষমান</span>',
+        working: '<span class="badge badge-working">প্রসেস হচ্ছে...</span>',
+        done: '<span class="badge badge-done">সম্পন্ন</span>',
+        error: '<span class="badge badge-error">ব্যর্থ</span>'
+      };
+
+      card.innerHTML = `
+        <div class="item-header">
+          <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:165px;">#${item.id + 1} ${item.name}</strong>
+          ${badges[item.status]}
+        </div>
+        <img src="${item.outputUrl || item.dataUrl}" class="item-preview" alt="Manga page" />
+        <div class="item-footer">
+          <span style="font-size:0.78rem;color:#f87171;">${item.error ? item.error.slice(0, 42) : ''}</span>
+          ${item.outputUrl ? `<a href="${item.outputUrl}" download="bangla_${item.name.replace(/\.[^.]+$/, '')}.png" class="btn btn-success" style="padding:5px 10px;font-size:0.8rem;">Download</a>` : ''}
+        </div>
+      `;
+    }
+
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+    startBtn.addEventListener('click', async () => {
+      const keys = getSavedKeys();
+      if (!keys.length) return alert('আগে API Keys ট্যাবে গিয়ে আপনার Key-গুলো সেভ করুন!');
+      if (!items.length) return alert('আগে মাঙ্গা পেজ আপলোড করুন।');
+
+      stopRequested = false;
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+
+      let keyIdx = 0;
+      const deadKeys = new Set();
+      const prompt = promptInput.value.trim();
+      const model = document.getElementById('modelInput').value.trim() || 'gemini-2.5-flash-image';
+      const delaySec = Math.max(1, parseInt(document.getElementById('delayInput').value, 10) || 8);
+
+      for (let i = 0; i < items.length; i++) {
+        if (stopRequested) {
+          statusText.textContent = 'প্রসেস থামানো হয়েছে।';
+          break;
+        }
+        if (items[i].status === 'done') continue;
+
+        items[i].status = 'working';
+        items[i].error = '';
+        renderCard(items[i]);
+
+        let ok = false;
+        for (let attempt = 0; attempt < keys.length; attempt++) {
+          if (deadKeys.size >= keys.length) break;
+          while (deadKeys.has(keyIdx)) keyIdx = (keyIdx + 1) % keys.length;
+
+          statusText.textContent = `পেজ ${i + 1}/${items.length} প্রসেস হচ্ছে (Key #${keyIdx + 1})...`;
+          try {
+            items[i].outputUrl = await callGeminiImageEdit({
+              apiKey: keys[keyIdx],
+              model,
+              prompt,
+              base64: items[i].base64,
+              mimeType: items[i].mimeType
+            });
+            items[i].status = 'done';
+            ok = true;
+            keyIdx = (keyIdx + 1) % keys.length;
+            break;
+          } catch (err) {
+            const m = (err.message || '').toLowerCase();
+            if (err.status === 429 || m.includes('quota') || m.includes('limit')) {
+              keyIdx = (keyIdx + 1) % keys.length;
+              await sleep(2000);
+            } else if (err.status === 400 || err.status === 403 || m.includes('api key')) {
+              deadKeys.add(keyIdx);
+              keyIdx = (keyIdx + 1) % keys.length;
+            } else {
+              items[i].error = err.message;
+              break;
+            }
+          }
+        }
+
+        if (!ok) {
+          items[i].status = 'error';
+          if (!items[i].error) items[i].error = 'সব Key-এর লিমিট শেষ বা এরর হয়েছে।';
+        }
+        renderCard(items[i]);
+        if (items.some(x => x.status === 'done')) zipBtn.disabled = false;
+
+        if (i < items.length - 1 && !stopRequested) {
+          statusText.textContent = `পরবর্তী ছবির আগে ${delaySec} সেকেন্ড বিরতি...`;
+          await sleep(delaySec * 1000);
+        }
+      }
+
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      const doneCount = items.filter(x => x.status === 'done').length;
+      statusText.textContent = `সম্পন্ন! ${items.length}টির মধ্যে ${doneCount}টি পেজ তৈরি হয়েছে।`;
+    });
+
+    stopBtn.addEventListener('click', () => {
+      stopRequested = true;
+      stopBtn.disabled = true;
+    });
+
+    zipBtn.addEventListener('click', async () => {
+      const doneItems = items.filter(x => x.outputUrl);
+      if (!doneItems.length) return;
+      zipBtn.disabled = true;
+      zipBtn.textContent = 'ZIP হচ্ছে...';
+
+      const zip = new JSZip();
+      doneItems.forEach((item, idx) => {
+        zip.file(
+          `${String(idx + 1).padStart(2, '0')}_${item.name.replace(/\.[^.]+$/, '')}.png`,
+          item.outputUrl.split(',')[1],
+          { base64: true }
+        );
+      });
+
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'Manga_Bangla_Colored.zip';
+      a.click();
+
+      zipBtn.disabled = false;
+      zipBtn.textContent = 'সবগুলো ZIP ডাউনলোড করুন';
+    });
+
+    refreshKeysUI();
+    renderPresets();
+  </script>
+</body>
+</html>
