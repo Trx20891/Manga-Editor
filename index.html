@@ -162,8 +162,7 @@
     .item-footer {
       padding: 10px 12px;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
+      flex-direction: column;
       gap: 8px;
       border-top: 1px solid var(--border);
     }
@@ -193,7 +192,6 @@
   </nav>
 
   <div class="container">
-    <!-- TAB 1: WORKSPACE -->
     <section id="tab-workspace" class="page-section active">
       <div class="card">
         <h2>মাঙ্গা কালার ও বাংলা অনুবাদ (Lossless Quality)</h2>
@@ -238,16 +236,15 @@
       <div class="gallery" id="gallery"></div>
     </section>
 
-    <!-- TAB 2: API KEYS -->
     <section id="tab-keys" class="page-section">
       <div class="card">
         <h2>Google Gemini API Keys ম্যানেজার</h2>
         <p style="color:var(--muted);font-size:0.9rem;margin-bottom:14px;">
-          আপনার API Key-গুলো নিচে এক লাইনে একটি করে পেস্ট করুন। এগুলো কেবল আপনার ব্রাউজারে সেভ থাকবে, GitHub কোডে প্রকাশ হবে না।
+          Google AI Studio (`aistudio.google.com`) থেকে নেওয়া API Key (সাধারণত <code>AIzaSy...</code> দিয়ে শুরু হয়) পেস্ট করুন।
         </p>
 
         <label>একাধিক API Key পেস্ট করুন (প্রতি লাইনে ১টি করে)</label>
-        <textarea id="bulkKeysInput" rows="6" placeholder="1. আপনার Key ১&#10;2. আপনার Key ২"></textarea>
+        <textarea id="bulkKeysInput" rows="6" placeholder="1. AIzaSy...&#10;2. AIzaSy..."></textarea>
 
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
           <button class="btn" id="saveKeysBtn">Key-গুলো সেভ করুন</button>
@@ -261,7 +258,6 @@
       </div>
     </section>
 
-    <!-- TAB 3: PROMPT PRESETS -->
     <section id="tab-presets" class="page-section">
       <div class="card">
         <h2>নতুন প্রম্পট যোগ করুন</h2>
@@ -280,15 +276,13 @@
       </div>
     </section>
 
-    <!-- TAB 4: GUIDE -->
     <section id="tab-guide" class="page-section">
       <div class="card">
-        <h2>কীভাবে ব্যবহার করবেন?</h2>
+        <h2>সমস্যা সমাধান ও ব্যবহারবিধি</h2>
         <ol style="padding-left:20px;line-height:2;color:#cbd5e1;">
-          <li><strong>API Keys ট্যাবে যান:</strong> আপনার API Key-গুলো পেস্ট করে সেভ করুন।</li>
-          <li><strong>Workspace ট্যাবে ফিরুন:</strong> প্রম্পট ঠিক করুন এবং একসাথে ২০টি (বা তার বেশি) মাঙ্গা পেজ আপলোড করুন।</li>
-          <li><strong>প্রসেস শুরু করুন:</strong> লেখা থাকলে বাংলা ও কালার করবে, লেখা না থাকলে শুধু কালার করবে, আর যে শব্দগুলো ইংরেজিতে মানানসই সেগুলো ইংরেজিতেই থাকবে।</li>
-          <li><strong>ডাউনলোড:</strong> প্রতিটি ছবি অরিজিনাল ফাইলের নামেই এবং কোনো কোয়ালিটি লস ছাড়াই আলাদাভাবে অথবা <strong>ZIP</strong> আকারে ডাউনলোড হবে।</li>
+          <li><strong>Key ফরম্যাট চেক করুন:</strong> অফিশিয়াল Gemini API Key সাধারণত <code>AIzaSy...</code> দিয়ে শুরু হয়। আপনার Key অন্য ফরম্যাটের হলে Google AI Studio থেকে নতুন Key নিন।</li>
+          <li><strong>আসল এরর দেখুন:</strong> কোনো ছবি ব্যর্থ হলে কার্ডের নিচে লাল অক্ষরে আসল API এরর মেসেজ দেখাবে।</li>
+          <li><strong>Lossless ডাউনলোড:</strong> সফল হওয়া ছবিগুলো আসল নামেই এবং কোনো কোয়ালিটি লস ছাড়াই ডাউনলোড হবে।</li>
         </ol>
       </div>
     </section>
@@ -359,9 +353,10 @@
       }
       keyList.innerHTML = keys.map((k, i) => {
         const masked = k.length > 14 ? `${k.slice(0, 10)}••••••••${k.slice(-6)}` : k;
+        const warn = !k.startsWith('AIza') ? ' <span style="color:#fbbf24;font-size:0.8rem;">(নন-AIza ফরম্যাট)</span>' : '';
         return `
           <div class="list-row">
-            <span><strong>Key #${i + 1}:</strong> <code>${masked}</code></span>
+            <span><strong>Key #${i + 1}:</strong> <code>${masked}</code>${warn}</span>
             <button class="btn btn-danger" style="padding:4px 10px;font-size:0.8rem;" onclick="removeKey(${i})">Delete</button>
           </div>
         `;
@@ -435,7 +430,6 @@
       alert('প্রম্পট সেভ হয়েছে!');
     });
 
-    // Lossless base64 conversion without canvas re-encoding
     function fileToBase64(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -451,7 +445,6 @@
       });
     }
 
-    // Convert base64 directly to a Blob without re-compression
     function base64ToLosslessBlob(base64Data, mimeType) {
       const binaryStr = atob(base64Data);
       const len = binaryStr.length;
@@ -489,7 +482,7 @@
       const imgPart = parts.find(p => p.inlineData || p.inline_data);
       if (!imgPart) {
         const txt = parts.map(p => p.text).filter(Boolean).join(' ');
-        throw new Error(txt ? `ছবি আসেনি: ${txt.slice(0, 100)}` : 'আউটপুট ইমেজ পাওয়া যায়নি।');
+        throw new Error(txt ? `ছবি আসেনি: ${txt.slice(0, 120)}` : 'আউটপুট ইমেজ পাওয়া যায়নি।');
       }
 
       const inline = imgPart.inlineData || imgPart.inline_data;
@@ -567,8 +560,8 @@
         </div>
         <img src="${item.outputUrl || item.dataUrl}" class="item-preview" alt="${safeDownloadName}" />
         <div class="item-footer">
-          <span style="font-size:0.78rem;color:#f87171;">${item.error ? item.error.slice(0, 42) : ''}</span>
-          ${item.outputUrl ? `<a href="${item.outputUrl}" download="${safeDownloadName}" class="btn btn-success" style="padding:5px 10px;font-size:0.8rem;">Download</a>` : ''}
+          ${item.error ? `<div style="font-size:0.78rem;color:#f87171;word-break:break-word;">${item.error}</div>` : ''}
+          ${item.outputUrl ? `<a href="${item.outputUrl}" download="${safeDownloadName}" class="btn btn-success" style="padding:5px 10px;font-size:0.8rem;align-self:flex-end;">Download</a>` : ''}
         </div>
       `;
     }
@@ -602,6 +595,8 @@
         renderCard(items[i]);
 
         let ok = false;
+        let lastErrMsg = '';
+
         for (let attempt = 0; attempt < keys.length; attempt++) {
           if (deadKeys.size >= keys.length) break;
           while (deadKeys.has(keyIdx)) keyIdx = (keyIdx + 1) % keys.length;
@@ -622,15 +617,15 @@
             keyIdx = (keyIdx + 1) % keys.length;
             break;
           } catch (err) {
+            lastErrMsg = `Key #${keyIdx + 1}: ${err.message || 'Unknown error'}`;
             const m = (err.message || '').toLowerCase();
-            if (err.status === 429 || m.includes('quota') || m.includes('limit')) {
+            if (err.status === 429 || m.includes('quota') || m.includes('limit') || m.includes('resource_exhausted')) {
               keyIdx = (keyIdx + 1) % keys.length;
               await sleep(2000);
-            } else if (err.status === 400 || err.status === 403 || m.includes('api key')) {
+            } else if (err.status === 400 || err.status === 403 || m.includes('api key not valid') || m.includes('api_key_invalid')) {
               deadKeys.add(keyIdx);
               keyIdx = (keyIdx + 1) % keys.length;
             } else {
-              items[i].error = err.message;
               break;
             }
           }
@@ -638,7 +633,7 @@
 
         if (!ok) {
           items[i].status = 'error';
-          if (!items[i].error) items[i].error = 'সব Key-এর লিমিট শেষ বা এরর হয়েছে।';
+          items[i].error = lastErrMsg || 'সব Key-এর লিমিট শেষ বা এরর হয়েছে।';
         }
         renderCard(items[i]);
         if (items.some(x => x.status === 'done')) zipBtn.disabled = false;
