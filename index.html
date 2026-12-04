@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Manga AI Studio - Color & Bangla Translator</title>
+  <title>Manga AI Studio - Smart Color & Bangla Translator</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     :root {
@@ -210,7 +210,7 @@
         </div>
 
         <label>আপনার প্রম্পট (সবগুলো পেজের জন্য প্রযোজ্য)</label>
-        <textarea id="promptInput" rows="3"></textarea>
+        <textarea id="promptInput" rows="4"></textarea>
 
         <div class="grid-2">
           <div>
@@ -266,10 +266,10 @@
       <div class="card">
         <h2>নতুন প্রম্পট যোগ করুন</h2>
         <label>প্রম্পটের নাম</label>
-        <input type="text" id="presetTitle" placeholder="যেমন: Color + Natural Bangla Speech Bubble" />
+        <input type="text" id="presetTitle" placeholder="যেমন: Smart Color + Natural Bangla" />
 
         <label>প্রম্পট নির্দেশনা</label>
-        <textarea id="presetBody" rows="4" placeholder="Colorize this manga page and translate all English text inside speech bubbles into natural Bengali..."></textarea>
+        <textarea id="presetBody" rows="4" placeholder="Colorize this manga page..."></textarea>
 
         <button class="btn" id="addPresetBtn">প্রম্পট সেভ করুন</button>
       </div>
@@ -287,7 +287,7 @@
         <ol style="padding-left:20px;line-height:2;color:#cbd5e1;">
           <li><strong>API Keys ট্যাবে যান:</strong> আপনার API Key-গুলো পেস্ট করে সেভ করুন।</li>
           <li><strong>Workspace ট্যাবে ফিরুন:</strong> প্রম্পট ঠিক করুন এবং একসাথে ২০টি (বা তার বেশি) মাঙ্গা পেজ আপলোড করুন।</li>
-          <li><strong>প্রসেস শুরু করুন:</strong> একটি একটি করে ছবি প্রসেস হবে এবং প্রতি রিকোয়েস্টে Key রোটেশন হবে।</li>
+          <li><strong>প্রসেস শুরু করুন:</strong> লেখা থাকলে বাংলা ও কালার করবে, লেখা না থাকলে শুধু কালার করবে, আর যে শব্দগুলো ইংরেজিতে মানানসই সেগুলো ইংরেজিতেই থাকবে।</li>
           <li><strong>ডাউনলোড:</strong> প্রতিটি ছবি আলাদাভাবে অথবা এক ক্লিকে <strong>ZIP</strong> আকারে নামিয়ে নিন।</li>
         </ol>
       </div>
@@ -296,24 +296,23 @@
 
   <script>
     const STORAGE_KEYS = 'manga_gemini_api_keys_v1';
-    const STORAGE_PRESETS = 'manga_gemini_presets_v1';
+    const STORAGE_PRESETS = 'manga_gemini_presets_v2';
 
     const DEFAULT_PRESETS = [
       {
-        title: "Colorize + English to Bengali (Full)",
-        prompt: "Colorize this black-and-white manga page with vibrant, natural anime-style colors and shading. Translate all English text inside the speech bubbles into natural, fluent Bengali (বাংলা) using clear, readable Bengali comic typography while keeping the original art, linework, and bubble shapes intact."
+        title: "Smart Color + Selective Bangla (Default)",
+        prompt: "Colorize this manga page with natural, vibrant anime colors and shading while keeping the original line art and composition intact. If there is text or dialogue in the page, translate conversational English text into natural, fluent Bengali (বাংলা) inside the speech bubbles, EXCEPT keep words, names, titles, attack names, or short exclamations/SFX that naturally fit better in English (such as proper names, iconic terms, or English expressions) in English. If there is NO text on the page, DO NOT add any text—only colorize the artwork cleanly."
       },
       {
-        title: "Only English to Bengali Translation",
-        prompt: "Keep the manga artwork and colors unchanged. Replace all English text inside the speech bubbles with accurate, natural Bengali (বাংলা) translations in a clean comic font."
+        title: "Color Only (No Text Translation)",
+        prompt: "Colorize this manga page with natural, vibrant anime colors and shading while keeping the original artwork, line art, and any existing text unchanged. Do not add new text."
       },
       {
-        title: "Only Manga Colorization",
-        prompt: "Colorize this black-and-white manga page with rich anime colors, atmospheric lighting, and natural shading. Keep all original text and line art unchanged."
+        title: "Selective Bangla + Color (High Accuracy)",
+        prompt: "Apply rich anime coloring to this manga page. Whenever text is present, translate regular English dialogue into natural Bengali (বাংলা), while keeping words that sound more natural in English (like names, special terms, or English exclamations) in English. If no text exists on the page, only colorize it."
       }
     ];
 
-    // Tab switching without reloading
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
