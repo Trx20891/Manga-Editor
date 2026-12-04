@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Manga AI Studio - Smart Color & Bangla Translator</title>
+  <title>Manga AI Studio - Lossless Color & Bangla Translator</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     :root {
@@ -196,7 +196,7 @@
     <!-- TAB 1: WORKSPACE -->
     <section id="tab-workspace" class="page-section active">
       <div class="card">
-        <h2>মাঙ্গা কালার ও বাংলা অনুবাদ (ব্যাচ প্রসেসিং)</h2>
+        <h2>মাঙ্গা কালার ও বাংলা অনুবাদ (Lossless Quality)</h2>
 
         <div class="grid-2">
           <div>
@@ -288,7 +288,7 @@
           <li><strong>API Keys ট্যাবে যান:</strong> আপনার API Key-গুলো পেস্ট করে সেভ করুন।</li>
           <li><strong>Workspace ট্যাবে ফিরুন:</strong> প্রম্পট ঠিক করুন এবং একসাথে ২০টি (বা তার বেশি) মাঙ্গা পেজ আপলোড করুন।</li>
           <li><strong>প্রসেস শুরু করুন:</strong> লেখা থাকলে বাংলা ও কালার করবে, লেখা না থাকলে শুধু কালার করবে, আর যে শব্দগুলো ইংরেজিতে মানানসই সেগুলো ইংরেজিতেই থাকবে।</li>
-          <li><strong>ডাউনলোড:</strong> প্রতিটি ছবি আলাদাভাবে অথবা এক ক্লিকে <strong>ZIP</strong> আকারে নামিয়ে নিন।</li>
+          <li><strong>ডাউনলোড:</strong> প্রতিটি ছবি অরিজিনাল ফাইলের নামেই এবং কোনো কোয়ালিটি লস ছাড়াই আলাদাভাবে অথবা <strong>ZIP</strong> আকারে ডাউনলোড হবে।</li>
         </ol>
       </div>
     </section>
@@ -296,20 +296,20 @@
 
   <script>
     const STORAGE_KEYS = 'manga_gemini_api_keys_v1';
-    const STORAGE_PRESETS = 'manga_gemini_presets_v2';
+    const STORAGE_PRESETS = 'manga_gemini_presets_v3';
 
     const DEFAULT_PRESETS = [
       {
-        title: "Smart Color + Selective Bangla (Default)",
-        prompt: "Colorize this manga page with natural, vibrant anime colors and shading while keeping the original line art and composition intact. If there is text or dialogue in the page, translate conversational English text into natural, fluent Bengali (বাংলা) inside the speech bubbles, EXCEPT keep words, names, titles, attack names, or short exclamations/SFX that naturally fit better in English (such as proper names, iconic terms, or English expressions) in English. If there is NO text on the page, DO NOT add any text—only colorize the artwork cleanly."
+        title: "Smart Color + Selective Bangla (Lossless)",
+        prompt: "Colorize this manga page with natural, vibrant anime colors and shading while preserving the exact original resolution, sharp line art, and composition without any quality loss or blur. If there is text or dialogue in the page, translate conversational English text into natural, fluent Bengali (বাংলা) inside the speech bubbles, EXCEPT keep words, names, titles, attack names, or short exclamations/SFX that naturally fit better in English in English. If there is NO text on the page, DO NOT add any text—only colorize the artwork cleanly at maximum sharpness."
       },
       {
-        title: "Color Only (No Text Translation)",
-        prompt: "Colorize this manga page with natural, vibrant anime colors and shading while keeping the original artwork, line art, and any existing text unchanged. Do not add new text."
+        title: "Color Only (No Text Translation, Lossless)",
+        prompt: "Colorize this manga page with natural, vibrant anime colors and shading while preserving exact original resolution, crisp line art, and any existing text unchanged. Do not add new text or reduce image sharpness."
       },
       {
-        title: "Selective Bangla + Color (High Accuracy)",
-        prompt: "Apply rich anime coloring to this manga page. Whenever text is present, translate regular English dialogue into natural Bengali (বাংলা), while keeping words that sound more natural in English (like names, special terms, or English exclamations) in English. If no text exists on the page, only colorize it."
+        title: "Selective Bangla + Color (High Quality)",
+        prompt: "Apply rich anime coloring to this manga page while maintaining maximum image sharpness and original detail. Whenever text is present, translate regular English dialogue into natural Bengali (বাংলা), while keeping words that sound more natural in English (like names, special terms, or English exclamations) in English. If no text exists on the page, only colorize it."
       }
     ];
 
@@ -435,6 +435,7 @@
       alert('প্রম্পট সেভ হয়েছে!');
     });
 
+    // Lossless base64 conversion without canvas re-encoding
     function fileToBase64(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -448,6 +449,17 @@
         reader.onerror = reject;
         reader.readAsDataURL(file);
       });
+    }
+
+    // Convert base64 directly to a Blob without re-compression
+    function base64ToLosslessBlob(base64Data, mimeType) {
+      const binaryStr = atob(base64Data);
+      const len = binaryStr.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binaryStr.charCodeAt(i);
+      }
+      return new Blob([bytes], { type: mimeType });
     }
 
     async function callGeminiImageEdit({ apiKey, model, prompt, base64, mimeType }) {
@@ -481,7 +493,14 @@
       }
 
       const inline = imgPart.inlineData || imgPart.inline_data;
-      return `data:${inline.mimeType || inline.mime_type || 'image/png'};base64,${inline.data}`;
+      const outMime = inline.mimeType || inline.mime_type || mimeType || 'image/png';
+      const blob = base64ToLosslessBlob(inline.data, outMime);
+      const blobUrl = URL.createObjectURL(blob);
+
+      return {
+        rawBase64: inline.data,
+        blobUrl
+      };
     }
 
     const imageInput = document.getElementById('imageInput');
@@ -497,13 +516,26 @@
     imageInput.addEventListener('change', async (e) => {
       const files = Array.from(e.target.files);
       if (!files.length) return;
+
+      items.forEach(old => {
+        if (old.outputUrl) URL.revokeObjectURL(old.outputUrl);
+      });
+
       items = [];
       gallery.innerHTML = '';
       zipBtn.disabled = true;
 
       for (let i = 0; i < files.length; i++) {
         const parsed = await fileToBase64(files[i]);
-        const item = { id: i, name: files[i].name, ...parsed, outputUrl: null, status: 'pending', error: '' };
+        const item = {
+          id: i,
+          name: files[i].name,
+          ...parsed,
+          outputUrl: null,
+          rawOutputBase64: null,
+          status: 'pending',
+          error: ''
+        };
         items.push(item);
         renderCard(item);
       }
@@ -526,15 +558,17 @@
         error: '<span class="badge badge-error">ব্যর্থ</span>'
       };
 
+      const safeDownloadName = item.name.replace(/"/g, '');
+
       card.innerHTML = `
         <div class="item-header">
           <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:165px;">#${item.id + 1} ${item.name}</strong>
           ${badges[item.status]}
         </div>
-        <img src="${item.outputUrl || item.dataUrl}" class="item-preview" alt="Manga page" />
+        <img src="${item.outputUrl || item.dataUrl}" class="item-preview" alt="${safeDownloadName}" />
         <div class="item-footer">
           <span style="font-size:0.78rem;color:#f87171;">${item.error ? item.error.slice(0, 42) : ''}</span>
-          ${item.outputUrl ? `<a href="${item.outputUrl}" download="bangla_${item.name.replace(/\.[^.]+$/, '')}.png" class="btn btn-success" style="padding:5px 10px;font-size:0.8rem;">Download</a>` : ''}
+          ${item.outputUrl ? `<a href="${item.outputUrl}" download="${safeDownloadName}" class="btn btn-success" style="padding:5px 10px;font-size:0.8rem;">Download</a>` : ''}
         </div>
       `;
     }
@@ -572,15 +606,17 @@
           if (deadKeys.size >= keys.length) break;
           while (deadKeys.has(keyIdx)) keyIdx = (keyIdx + 1) % keys.length;
 
-          statusText.textContent = `পেজ ${i + 1}/${items.length} প্রসেস হচ্ছে (Key #${keyIdx + 1})...`;
+          statusText.textContent = `পেজ ${i + 1}/${items.length} (${items[i].name}) প্রসেস হচ্ছে [Key #${keyIdx + 1}]...`;
           try {
-            items[i].outputUrl = await callGeminiImageEdit({
+            const result = await callGeminiImageEdit({
               apiKey: keys[keyIdx],
               model,
               prompt,
               base64: items[i].base64,
               mimeType: items[i].mimeType
             });
+            items[i].outputUrl = result.blobUrl;
+            items[i].rawOutputBase64 = result.rawBase64;
             items[i].status = 'done';
             ok = true;
             keyIdx = (keyIdx + 1) % keys.length;
@@ -625,24 +661,20 @@
     });
 
     zipBtn.addEventListener('click', async () => {
-      const doneItems = items.filter(x => x.outputUrl);
+      const doneItems = items.filter(x => x.rawOutputBase64);
       if (!doneItems.length) return;
       zipBtn.disabled = true;
       zipBtn.textContent = 'ZIP হচ্ছে...';
 
       const zip = new JSZip();
-      doneItems.forEach((item, idx) => {
-        zip.file(
-          `${String(idx + 1).padStart(2, '0')}_${item.name.replace(/\.[^.]+$/, '')}.png`,
-          item.outputUrl.split(',')[1],
-          { base64: true }
-        );
+      doneItems.forEach((item) => {
+        zip.file(item.name, item.rawOutputBase64, { base64: true });
       });
 
       const blob = await zip.generateAsync({ type: 'blob' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'Manga_Bangla_Colored.zip';
+      a.download = 'Manga_Output.zip';
       a.click();
 
       zipBtn.disabled = false;
